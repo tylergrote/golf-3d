@@ -1,0 +1,14 @@
+{
+  "name": "Golf 3D Caddie — Palmer & UTGC",
+  "short_name": "Golf 3D",
+  "description": "Multi-course 3D 1m LiDAR golf caddie with Palmer (27 holes) and UT Golf Club (18 holes), Rapsodo CSV stats, Driving Range visualizer, live GPS & wind, putt break reader, and GHIN scorecard.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101e2c",
+  "theme_color": "#101e2c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
