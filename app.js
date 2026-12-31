@@ -1,4 +1,4 @@
-// Golf 3D Caddie — Unified Multi-Course App (Palmer 27 + UT Golf Club 18)
+// Golf 3D Caddie — Unified Multi-Course App (Palmer 27 + UTGC 18 + Bailey Ranch 18)
 
 // Unified Multi-Course Registry (Add any future course here!)
 const COURSES = {
@@ -33,6 +33,21 @@ const COURSES = {
       UT: { label: "White Longhorns", yds: "6,481y · Par 71", order: [1,2,3,4,5,6,7,8,9, 10,11,12,13,14,15,16,17,18] },
     },
     defaultRot: "UT",
+  },
+  bailey: {
+    id: "bailey", name: "Bailey Ranch", short: "Bailey", loc: "Owasso, OK",
+    lat: 36.2837, lon: -95.8634, count: 18, defaultExag: 1.8, target: 84,
+    defaultTee: "blue",
+    tees: {
+      back:  { label: "Black", col: "#1c1f24", deltaPct: +0.074 },
+      blue:  { label: "Blue",  col: "#2678d8", deltaPct: 0.0 },
+      white: { label: "White", col: "#f5f5f5", deltaPct: -0.114 },
+      fwd:   { label: "Green", col: "#2f9e44", deltaPct: -0.221 },
+    },
+    rotations: {
+      BR: { label: "Blue Tees", yds: "6,261y · Par 72", order: [1,2,3,4,5,6,7,8,9, 10,11,12,13,14,15,16,17,18] },
+    },
+    defaultRot: "BR",
   },
 };
 

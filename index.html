@@ -381,8 +381,8 @@
   .hbig .hb-ico { width: 44px; height: 44px; border-radius: 12px; background: rgba(0,0,0,0.24); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
   .hbig .hb-t { font-size: 16px; font-weight: 800; line-height: 1.15; }
   .hbig .hb-s { font-size: 12px; color: rgba(255,255,255,0.82); margin-top: 3px; line-height: 1.3; }
-  .home-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
-  .hpill { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; border-radius: 11px; padding: 8px 10px; text-align: left; cursor: pointer; }
+  .home-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .hpill { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; border-radius: 11px; padding: 7px 8px; text-align: left; cursor: pointer; }
   .hpill.active { background: rgba(38,120,184,0.38); border-color: #7cc8ff; }
   .watch-box {
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
@@ -647,8 +647,9 @@
         <div id="home-wind-pill" style="font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#9cf2be;">Wind…</div>
       </div>
       <div class="home-pills" id="home-crs">
-        <button class="hpill active" data-hcrs="palmer"><div style="font-size:12.5px;font-weight:800;">Palmer Course</div><div style="font-size:10.5px;opacity:.75;">Woodlands · 27 Holes</div></button>
-        <button class="hpill" data-hcrs="utgc"><div style="font-size:12.5px;font-weight:800;">UT Golf Club</div><div style="font-size:10.5px;opacity:.75;">Austin · 18 Holes</div></button>
+        <button class="hpill active" data-hcrs="palmer"><div style="font-size:12px;font-weight:800;">Palmer</div><div style="font-size:9.5px;opacity:.75;">TX · 27 Holes</div></button>
+        <button class="hpill" data-hcrs="utgc"><div style="font-size:12px;font-weight:800;">UT Golf Club</div><div style="font-size:9.5px;opacity:.75;">Austin · 18H</div></button>
+        <button class="hpill" data-hcrs="bailey"><div style="font-size:12px;font-weight:800;">Bailey Ranch</div><div style="font-size:9.5px;opacity:.75;">Owasso · 18H</div></button>
       </div>
       <div class="home-cards">
         <button class="hbig primary" id="go-play">
@@ -657,7 +658,7 @@
         </button>
         <button class="hbig" id="go-explore">
           <span class="hb-ico">🗺</span>
-          <div><div class="hb-t">Course Explorer</div><div class="hb-s">Browse all 45 3D LiDAR holes, carries, green slopes &amp; game plans</div></div>
+          <div><div class="hb-t">Course Explorer</div><div class="hb-s">Browse all 63 3D LiDAR holes, carries, green slopes &amp; game plans</div></div>
         </button>
         <button class="hbig" id="go-clubdata">
           <span class="hb-ico">📊</span>
@@ -677,7 +678,7 @@
         <div class="watch-tip" id="watch-tip"></div>
       </div>
     </div>
-    <div id="home-foot" style="font-size:11px;color:rgba(255,255,255,0.58);text-align:center;">45 holes cached offline · Bag &amp; rounds saved on device</div>
+    <div id="home-foot" style="font-size:11px;color:rgba(255,255,255,0.58);text-align:center;">63 holes cached offline · Bag &amp; rounds saved on device</div>
   </section>
 
   <!-- Full-Screen My Bag Driving Range Visualizer -->
@@ -735,11 +736,15 @@
     <div id="hp-step-courses">
       <div class="crs-list" id="crs-seg">
         <button class="crs-card active" data-course="palmer">
-          <div><span class="cb-n">Palmer Course</span><span class="cb-s">The Woodlands · 27 Holes · Par 72</span></div>
+          <div><span class="cb-n">Palmer Course</span><span class="cb-s">The Woodlands, TX · 27 Holes · Par 72</span></div>
           <span style="font-size:16px;opacity:.65;">›</span>
         </button>
         <button class="crs-card" data-course="utgc">
-          <div><span class="cb-n">UT Golf Club</span><span class="cb-s">Austin · 18 Holes · Par 71</span></div>
+          <div><span class="cb-n">UT Golf Club</span><span class="cb-s">Austin, TX · 18 Holes · Par 71</span></div>
+          <span style="font-size:16px;opacity:.65;">›</span>
+        </button>
+        <button class="crs-card" data-course="bailey">
+          <div><span class="cb-n">Bailey Ranch Golf Club</span><span class="cb-s">Owasso, OK · 18 Holes · Par 72</span></div>
           <span style="font-size:16px;opacity:.65;">›</span>
         </button>
       </div>
@@ -977,6 +982,6 @@
     </div>
   </aside>
 </div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
