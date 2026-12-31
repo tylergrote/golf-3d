@@ -1,4 +1,4 @@
-const CACHE = "golf-3d-v2";
+const CACHE = "golf-3d-v3";
 const CORE = [
   "./",
   "./index.html",

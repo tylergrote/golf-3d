@@ -2176,27 +2176,62 @@ function updateLabels() {
   }
 }
 
+function distToSegSq(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx*dx + dz*dz;
+  const t = l2 < 1e-6 ? 0 : Math.max(0, Math.min(1, ((px-ax)*dx + (pz-az)*dz) / l2));
+  const cx = ax + dx*t, cz = az + dz*t;
+  return (px-cx)*(px-cx) + (pz-cz)*(pz-cz);
+}
+
+function isWaterAt(x, z) {
+  if (!D || !D.poly) return false;
+  for (const wp of D.poly.water) if (wp.length >= 3 && pointInPoly(x, z, wp)) return true;
+  for (const crk of D.poly.creeks) {
+    for (let i = 0; i < crk.length - 1; i++) {
+      if (distToSegSq(x, z, crk[i][0], crk[i][1], crk[i+1][0], crk[i+1][1]) <= 36) return true; // within 6 yds
+    }
+  }
+  return false;
+}
+
 function buildProfileSVG() {
   if (!D) return;
   const svg = document.getElementById("prof-svg");
   const totalL = clLen(D.cl);
-  const N = 56, pts = [];
+  const N = 72, pts = [];
   for (let i = 0; i <= N; i++) {
     const d = (i / N) * totalL;
     const [x, z] = sampleCL(D.cl, d);
-    pts.push([d, sampleFt(x, z)]);
+    pts.push([d, sampleFt(x, z), isWaterAt(x, z)]);
   }
   const mn = Math.min(...pts.map(p => p[1])) - 2, mx = Math.max(...pts.map(p => p[1])) + 3;
   const W = 220, H = 42;
   const sx = d => (d / Math.max(1, totalL)) * W;
   const sy = f => H - 5 - ((f - mn) / Math.max(1, mx - mn)) * (H - 10);
   const poly = pts.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+
+  // Build blue water fills & bright surface lines wherever centerline crosses a pond or creek!
+  let waterSvg = "";
+  let i = 0;
+  while (i <= N) {
+    if (!pts[i][2]) { i++; continue; }
+    const i0 = Math.max(0, i - 1);
+    while (i <= N && pts[i][2]) i++;
+    const i1 = Math.min(N, i);
+    const x0 = sx(pts[i0][0]), x1 = sx(pts[i1][0]);
+    const surfFt = Math.min(pts[i0][1], pts[i1][1], ...pts.slice(i0, i1 + 1).map(p => p[1])) + 1.2;
+    const ySurf = Math.min(H - 6, sy(surfFt));
+    waterSvg += `<rect x="${x0.toFixed(1)}" y="${ySurf.toFixed(1)}" width="${Math.max(3, x1 - x0).toFixed(1)}" height="${(H - ySurf).toFixed(1)}" fill="rgba(34,158,224,0.72)"/>`
+              + `<line x1="${x0.toFixed(1)}" y1="${ySurf.toFixed(1)}" x2="${Math.max(x0 + 3, x1).toFixed(1)}" y2="${ySurf.toFixed(1)}" stroke="#56d4ff" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+
   const xL = sx(PLAN.isPar3 ? totalL : PLAN.teeYds);
   const yL = sy(PLAN.land[2]);
   const xG = sx(totalL);
   svg.innerHTML = `
     <polygon points="0,${H} ${poly} ${W},${H}" fill="rgba(242,108,29,0.32)"/>
-    <polyline points="${poly}" fill="none" stroke="#ffd66b" stroke-width="2" stroke-linejoin="round"/>
+    ${waterSvg}
+    <polyline points="${poly}" fill="none" stroke="#ffd66b" stroke-width="1.9" stroke-linejoin="round"/>
     ${!PLAN.isPar3 ? `<circle cx="${xL}" cy="${yL}" r="3" fill="#ff6e1e" stroke="#fff" stroke-width="1"/>` : ""}
     <circle cx="${xG}" cy="${sy(D.pts.gc[2])}" r="3" fill="#5ae38c" stroke="#fff" stroke-width="1"/>
     <text x="3" y="10" fill="#ffffffbb" font-size="9" font-weight="700">TEE</text>
@@ -3255,7 +3290,9 @@ document.getElementById("rap-file-rng").addEventListener("change", async e => {
   for (const f of files) all = all.concat(parseRapsodoCSV(await f.text()));
   e.target.value = "";
   if (!all.length) return;
-  rapRawShots = all;
+  // Append seamlessly with any prior saved Rapsodo shots!
+  const prev = savedRapShots.map(s => ({ cid: s.cid, dist: s.dist, carry: s.carry, side: s.side, apex: s.apex ?? NaN, smash: NaN }));
+  rapRawShots = prev.concat(all);
   rapComputed = computeRapsodoStats(rapRawShots, document.getElementById("rap-strict").value);
   applyComputedRapsodo();
   drawBagRange();
@@ -3296,8 +3333,13 @@ document.getElementById("rap-file").addEventListener("change", async e => {
     document.getElementById("rap-preview").style.display = "none";
     return;
   }
-  rapRawShots = all;
+  const appendOn = document.getElementById("rap-append")?.checked && savedRapShots.length > 0;
+  const prev = appendOn ? savedRapShots.map(s => ({ cid: s.cid, dist: s.dist, carry: s.carry, side: s.side, apex: s.apex ?? NaN, smash: NaN })) : [];
+  rapRawShots = prev.concat(all);
   renderRapsodoPreview();
+});
+document.getElementById("rap-append").addEventListener("change", () => {
+  if (rapRawShots.length) renderRapsodoPreview();
 });
 document.getElementById("btn-rap-sample").addEventListener("click", () => {
   rapRawShots = parseRapsodoCSV(generateSampleRapsodoCSV());
