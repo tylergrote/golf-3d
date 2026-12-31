@@ -1525,7 +1525,16 @@ let cFoc = 500, cW = 390, cH = 844;
 function updateCamBasis(w, h) {
   cW = w; cH = h;
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-  cEye = [cam.tx + cam.dist * cp * Math.sin(cam.yaw), cam.ty + cam.dist * sp, cam.tz + cam.dist * cp * Math.cos(cam.yaw)];
+  let ex = cam.tx + cam.dist * cp * Math.sin(cam.yaw);
+  let ey = cam.ty + cam.dist * sp;
+  let ez = cam.tz + cam.dist * cp * Math.cos(cam.yaw);
+  // Never let camera dip under terrain or below the cutaway plinth!
+  const cx = Math.max(XMIN, Math.min(XMAX, ex));
+  const cz = Math.max(ZMIN, Math.min(ZMAX, ez));
+  const inPad = (ex >= XMIN - 14 && ex <= XMAX + 14 && ez >= ZMIN - 14 && ez <= ZMAX + 14);
+  const floorY = inPad ? groundY(cx, cz) + 1.8 : Math.max(2.0, groundY(cx, cz) * 0.35);
+  if (ey < floorY) ey = floorY;
+  cEye = [ex, ey, ez];
   let fx = cam.tx - cEye[0], fy = cam.ty - cEye[1], fz = cam.tz - cEye[2];
   let fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
   cFx = fx; cFy = fy; cFz = fz;
@@ -3017,7 +3026,7 @@ cv.addEventListener("pointermove", e => {
       cam.ttx -= (dx * cy + dy * sy) * ps; cam.ttz -= (-dx * sy + dy * cy) * ps;
     } else {
       cam.tYaw -= dx * 0.0068;
-      cam.tPitch = Math.max(-0.18, Math.min(1.52, cam.tPitch + dy * 0.0058));
+      cam.tPitch = Math.max(0.03, Math.min(1.52, cam.tPitch + dy * 0.0058));
     }
   } else if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
