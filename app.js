@@ -3319,8 +3319,60 @@ document.querySelectorAll("#home-crs button").forEach(b => b.addEventListener("c
   switchCourse(b.dataset.hcrs, false);
   document.querySelectorAll("#home-crs button").forEach(x => x.classList.toggle("active", x === b));
 }));
+// My Watch preference & 1st-tee round reminder toast
+let watchDevice = "garmin";
+try { const sw = localStorage.getItem("golf3d_watch_v1"); if (sw) watchDevice = sw; } catch {}
+let watchTipOpen = false, watchToastTimer = null;
+
+function renderWatchSetup() {
+  document.querySelectorAll("#watch-seg button").forEach(b => b.classList.toggle("active", b.dataset.watch === watchDevice));
+  const tip = document.getElementById("watch-tip");
+  const btn = document.getElementById("watch-setup-btn");
+  if (!tip || !btn) return;
+  btn.style.display = watchDevice === "none" ? "none" : "inline-block";
+  if (watchDevice === "garmin") {
+    tip.innerHTML = `<strong>Garmin Zero-Tap Setup:</strong> Press <strong>START → Golf</strong>, hold <strong>UP·MENU → Golf Settings</strong>:<br>• <strong>Club Prompt → Off</strong> (no wrist taps after swings)<br>• <strong>Record Activity → On</strong> (saves GPS AutoShot .fit file)<br>Prompts you to start your Garmin whenever you tap <strong>Play Golf</strong>.`;
+  } else if (watchDevice === "apple") {
+    tip.innerHTML = `<strong>Apple Watch Setup:</strong> Start a <strong>Golf</strong> workout on your Apple Watch on the 1st tee. Prompts you automatically whenever you tap <strong>Play Golf</strong>.`;
+  } else {
+    tip.innerHTML = "";
+    watchTipOpen = false;
+  }
+  tip.classList.toggle("show", watchTipOpen && watchDevice !== "none");
+  btn.textContent = watchTipOpen ? "Hide setup ▴" : "Zero-tap setup ▾";
+}
+
+function showWatchPrompt() {
+  if (watchDevice === "none") return;
+  const el = document.getElementById("watch-toast");
+  const txt = document.getElementById("watch-toast-txt");
+  if (!el || !txt) return;
+  txt.textContent = watchDevice === "garmin"
+    ? "⌚ Start Golf round on your Garmin (AutoShot)"
+    : "⌚ Start Golf workout on your Apple Watch";
+  el.classList.add("show");
+  clearTimeout(watchToastTimer);
+  watchToastTimer = setTimeout(() => el.classList.remove("show"), 6000);
+}
+
+renderWatchSetup();
+document.querySelectorAll("#watch-seg button").forEach(b => b.addEventListener("click", () => {
+  watchDevice = b.dataset.watch;
+  try { localStorage.setItem("golf3d_watch_v1", watchDevice); } catch {}
+  renderWatchSetup();
+}));
+document.getElementById("watch-setup-btn")?.addEventListener("click", () => {
+  watchTipOpen = !watchTipOpen;
+  renderWatchSetup();
+});
+document.getElementById("watch-toast-close")?.addEventListener("click", () => {
+  clearTimeout(watchToastTimer);
+  document.getElementById("watch-toast")?.classList.remove("show");
+});
+
 document.getElementById("go-play").addEventListener("click", () => {
   setHomeOpen(false);
+  showWatchPrompt();
   if (!GPS.active && navigator.geolocation) toggleLiveGPS();
 });
 document.getElementById("go-explore").addEventListener("click", () => {

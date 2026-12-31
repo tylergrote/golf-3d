@@ -384,6 +384,33 @@
   .home-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
   .hpill { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; border-radius: 11px; padding: 8px 10px; text-align: left; cursor: pointer; }
   .hpill.active { background: rgba(38,120,184,0.38); border-color: #7cc8ff; }
+  .watch-box {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 13px; padding: 10px 12px;
+  }
+  .watch-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 7px; }
+  .watch-seg button {
+    border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.82); border-radius: 9px; padding: 6px 4px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .watch-seg button.active { background: rgba(38,120,184,0.42); border-color: #7cc8ff; color: #fff; }
+  .watch-tip {
+    display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.10);
+    font-size: 11px; line-height: 1.42; color: rgba(240,242,245,0.84);
+  }
+  .watch-tip.show { display: block; }
+  .watch-toast {
+    position: absolute; top: calc(env(safe-area-inset-top, 0px) + 92px); left: 50%;
+    transform: translateX(-50%) translateY(-8px); z-index: 36;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(15,24,36,0.95); color: #fff; border: 1px solid rgba(124,200,255,0.55);
+    border-radius: 999px; padding: 7px 12px; font-size: 11.5px; font-weight: 700;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.48); max-width: calc(100% - 20px);
+    opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+  }
+  .watch-toast.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .watch-toast button { border: none; background: rgba(255,255,255,0.14); color: #fff; width: 20px; height: 20px; border-radius: 50%; font-size: 13px; cursor: pointer; flex-shrink: 0; }
   /* 2-Step Course -> Holes Picker */
   .crs-list { display: flex; flex-direction: column; gap: 8px; }
   .crs-card {
@@ -550,6 +577,12 @@
     <button id="tool-clear" aria-label="Clear">×</button>
   </div>
 
+  <!-- Watch Round Start Reminder Toast -->
+  <div class="watch-toast" id="watch-toast">
+    <span id="watch-toast-txt">⌚ Start Golf round on your Garmin</span>
+    <button id="watch-toast-close" aria-label="Dismiss">×</button>
+  </div>
+
   <!-- Pin Front / Mid / Back + Putt Break Mode Bar -->
   <div class="pin-bar" id="pin-bar">
     <button class="pbtn" data-pin="front">Front</button>
@@ -630,6 +663,18 @@
           <span class="hb-ico">📊</span>
           <div><div class="hb-t">Club Data &amp; Range</div><div class="hb-s">Import Rapsodo CSV, filter mishits, 8-of-10 ovals &amp; trajectories</div></div>
         </button>
+      </div>
+      <div class="watch-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9ed7ff;">⌚ My Watch</span>
+          <button id="watch-setup-btn" style="border:none;background:transparent;color:#ffd66b;font-size:11px;font-weight:700;cursor:pointer;">Zero-tap setup ▾</button>
+        </div>
+        <div class="watch-seg" id="watch-seg">
+          <button class="active" data-watch="garmin">Garmin</button>
+          <button data-watch="apple">Apple Watch</button>
+          <button data-watch="none">None</button>
+        </div>
+        <div class="watch-tip" id="watch-tip"></div>
       </div>
     </div>
     <div id="home-foot" style="font-size:11px;color:rgba(255,255,255,0.58);text-align:center;">45 holes cached offline · Bag &amp; rounds saved on device</div>
@@ -932,6 +977,6 @@
     </div>
   </aside>
 </div>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
