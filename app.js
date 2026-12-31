@@ -1609,6 +1609,7 @@ function setPreset(mode, snap = false) {
     cam.yaw = p.yaw; cam.pitch = p.pitch; cam.dist = p.dist;
     cam.tx = p.tx; cam.ty = p.ty; cam.tz = p.tz;
   }
+  if (typeof wakeRender === "function") wakeRender();
 }
 
 let cEye = [0,0,0], cRx = 1, cRy = 0, cRz = 0, cUx = 0, cUy = 1, cUz = 0, cFx = 0, cFy = 0, cFz = -1;
@@ -2629,6 +2630,7 @@ function applyPlanChange(snapCam = false) {
   buildProfileSVG();
   syncPlanUI();
   if (activeMode === "approach" || activeMode === "tee") setPreset(activeMode, snapCam);
+  if (typeof wakeRender === "function") wakeRender();
 }
 
 // Live Wind Fetch (Open-Meteo UT Golf Club exact coordinates)
@@ -3149,6 +3151,7 @@ async function loadHole(n) {
   renderScoreEntry();
   renderHoleGrid();
   setPreset("orbit", true);
+  wakeRender();
 }
 
 // Sheet Management
@@ -3249,12 +3252,25 @@ cv.addEventListener("wheel", e => {
   cam.tDist = Math.max(14, Math.min(760, cam.tDist * (1 + Math.sign(e.deltaY) * 0.11)));
 }, { passive: false });
 
-// Main Render Loop
+// Demand-Driven Battery-Saver Render Loop (0 fps when idle or covered; 60 fps during drag/trace; ~24 fps for green beads)
 let lastTs = performance.now();
+let rafId = null, slowTimer = null, dirtyFrames = 2;
+
+function wakeRender() {
+  dirtyFrames = Math.max(dirtyFrames, 2);
+  if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
+  if (!rafId) {
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(render);
+  }
+}
+
 function render(ts) {
-  requestAnimationFrame(render);
+  rafId = null;
   if (!D) return;
-  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  if (document.hidden || (homeScr && homeScr.classList.contains("show")) || rangeOpen || sunOpen) return;
+
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -3296,7 +3312,28 @@ function render(ts) {
   drawFlagstick();
   drawShotArcs(dt);
   updateLabels();
+
+  if (dirtyFrames > 0) dirtyFrames--;
+  const camMoving = Math.abs(cam.tYaw - cam.yaw) > 2e-4 || Math.abs(cam.tPitch - cam.pitch) > 2e-4
+    || Math.abs(cam.tDist - cam.dist) > 0.08 || Math.abs(cam.ttx - cam.tx) > 0.03
+    || Math.abs(cam.tty - cam.ty) > 0.03 || Math.abs(cam.ttz - cam.tz) > 0.03;
+  const [gcx, gcz] = D.pts.gc;
+  const greenAnim = showGreen && cam.pitch >= 0.22 && Math.hypot(cEye[0]-gcx, cEye[1]-groundY(gcx,gcz), cEye[2]-gcz) <= 175;
+
+  if (camMoving || autoSpin || tracerOn || pointers.size > 0 || dirtyFrames > 0) {
+    rafId = requestAnimationFrame(render);
+  } else if (greenAnim) {
+    slowTimer = setTimeout(wakeRender, 42); // ~24 fps smooth slope beads
+  } else if (GPS.active && GPS.onHole) {
+    slowTimer = setTimeout(wakeRender, 120); // ~8 fps gentle GPS pulse
+  }
 }
+
+// Wake demand-driven renderer on any user interaction, resize, or tab return
+["pointerdown", "pointermove", "pointerup", "wheel"].forEach(ev => cv.addEventListener(ev, wakeRender, { passive: true }));
+["click", "input", "change"].forEach(ev => document.addEventListener(ev, () => setTimeout(wakeRender, 0)));
+window.addEventListener("resize", wakeRender);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeRender(); });
 
 // Wire All Controls
 function stepHole(delta) {
@@ -3311,6 +3348,8 @@ function setHomeOpen(v) {
   if (v) {
     closeAllSheets(); sunOpen = false; updateSunHUD();
     document.querySelectorAll("#home-crs button").forEach(b => b.classList.toggle("active", b.dataset.hcrs === activeCourseId));
+  } else {
+    wakeRender();
   }
 }
 if (urlCourse) setHomeOpen(false);
@@ -3675,7 +3714,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 // Boot
 async function boot() {
   await switchCourse(activeCourseId, false);
-  requestAnimationFrame(render);
+  wakeRender();
   setInterval(fetchLiveWind, 10 * 60 * 1000);
 }
 boot();
