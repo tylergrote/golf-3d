@@ -348,12 +348,6 @@ function drawBagRange() {
   if (strip) strip.classList.toggle("is-traj", isTraj);
   const tblEl = document.getElementById("rng-traj-tbl");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = wrap.clientWidth || 355, h = wrap.clientHeight || (isTraj ? 212 : 420);
-  if (rcv.width !== Math.floor(w * dpr) || rcv.height !== Math.floor(h * dpr)) {
-    rcv.width = Math.floor(w * dpr); rcv.height = Math.floor(h * dpr);
-  }
-  const g = rcv.getContext("2d");
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const visibleClubs = bag.filter(c => {
     if (c.id === "54P" || c.id === "58P") return rangeGrp === "wedge" || rangeSolo === c.id;
@@ -361,6 +355,41 @@ function drawBagRange() {
     if (rangeGrp === "all") return true;
     return CLUB_GROUP(c.id) === rangeGrp;
   });
+
+  // Compute exact 1:1 trajectory box height so Y-axis caps cleanly at ~150-175 ft (never 300+ ft of empty sky!)
+  let trajMaxYds = 285, trajMaxFt = 160;
+  if (isTraj) {
+    const soloClubObj = rangeSolo ? bag.find(x => x.id === rangeSolo) : null;
+    trajMaxYds = soloClubObj
+      ? Math.max(115, Math.ceil((soloClubObj.yds + 25) / 25) * 25)
+      : (rangeGrp === "wedge" ? 150 : (rangeGrp === "mid" ? 230 : 285));
+    let hiPeak = 110;
+    for (const c of visibleClubs) {
+      const cs = savedRapShots.filter(s => s.cid === c.id && !s.tossed);
+      const av = cs.map(s => s.apex).filter(v => v && v > 15);
+      const pk = av.length ? Math.round(quantile(av.sort((a,b)=>a-b), 0.5)) : Math.round(c.apex * 3.15);
+      if (pk > hiPeak) hiPeak = pk;
+    }
+    trajMaxFt = Math.max(150, Math.ceil((hiPeak + 35) / 25) * 25);
+    const estW = wrap.clientWidth || 355;
+    const estPw = Math.max(200, estW - 52);
+    const estPxPerFt = (estPw / trajMaxYds) / 3.0;
+    const targetH = Math.max(122, Math.min(240, Math.round(trajMaxFt * estPxPerFt + 48)));
+    wrap.style.flex = `0 0 ${targetH}px`;
+    wrap.style.minHeight = `${targetH}px`;
+    wrap.style.height = `${targetH}px`;
+  } else {
+    wrap.style.flex = "";
+    wrap.style.minHeight = "";
+    wrap.style.height = "";
+  }
+
+  const w = wrap.clientWidth || 355, h = wrap.clientHeight || (isTraj ? 132 : 420);
+  if (rcv.width !== Math.floor(w * dpr) || rcv.height !== Math.floor(h * dpr)) {
+    rcv.width = Math.floor(w * dpr); rcv.height = Math.floor(h * dpr);
+  }
+  const g = rcv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const visSet = new Set(visibleClubs.map(c => c.id));
   const shotsVis = savedRapShots.filter(s => visSet.has(s.cid));
   const nClean = shotsVis.filter(s => !s.tossed).length, nBad = shotsVis.filter(s => s.tossed).length;
@@ -489,12 +518,9 @@ function drawBagRange() {
       }
     }
   } else {
-    // --- SIDE-PROFILE FLIGHT TRAJECTORIES (TRUE 1:1 GEOMETRIC SCALE: 1 ft X == 1 ft Y!) ---
-    const soloClubObj = rangeSolo ? bag.find(x => x.id === rangeSolo) : null;
-    const maxYds = soloClubObj
-      ? Math.max(115, Math.ceil((soloClubObj.yds + 25) / 25) * 25)
-      : (rangeGrp === "wedge" ? 150 : (rangeGrp === "mid" ? 230 : 285));
-    const padL = 38, padR = 14, padT = 18, padB = 26;
+    // --- SIDE-PROFILE FLIGHT TRAJECTORIES (TRUE 1:1 GEOMETRIC SCALE: 1 ft X == 1 ft Y, CAPPED AT ~150-175 FT!) ---
+    const maxYds = trajMaxYds;
+    const padL = 38, padR = 14, padT = 22, padB = 26;
     const pw = w - padL - padR, ph = h - padT - padB;
     // Exact 1:1 scale (1 yard horizontal = 3 feet horizontal = 3 feet vertical!)
     const pxPerYd = pw / maxYds;
@@ -505,33 +531,29 @@ function drawBagRange() {
 
     // Sky-to-turf gradient backdrop
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#0f2238"); bg.addColorStop(0.80, "#224a6e"); bg.addColorStop(1, "#1e3e26");
+    bg.addColorStop(0, "#0f2238"); bg.addColorStop(0.76, "#224a6e"); bg.addColorStop(1, "#1e3e26");
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.fillStyle = "#265230"; g.fillRect(0, groundYpx, w, h - groundYpx);
     g.strokeStyle = "rgba(142,242,184,0.45)"; g.lineWidth = 1.2;
     g.beginPath(); g.moveTo(padL, groundYpx); g.lineTo(w - padR, groundYpx); g.stroke();
 
-    // True 1:1 horizontal height lines every 75 ft (25 yds) or 150 ft (50 yds) -> exact squares with X ticks!
+    // Clean 50 ft / 100 ft / 150 ft horizontal lines (exact 1:1 height scale, capped nicely at ~150-175 ft)
     const stepYd = maxYds > 190 ? 50 : 25;
-    const stepFt = stepYd * 3; // 150 ft (50y) or 75 ft (25y) -> 1:1 squares!
     const maxFtVis = Math.floor(ph / pxPerFt);
     g.font = "700 9.5px -apple-system, sans-serif";
     g.textAlign = "right"; g.textBaseline = "middle";
-    for (let ft = stepFt; ft <= maxFtVis; ft += stepFt) {
+    for (let ft = 50; ft <= maxFtVis; ft += 50) {
       const y = sy(ft);
-      g.strokeStyle = "rgba(255,255,255,0.12)"; g.lineWidth = 1;
+      const is100 = ft === 100;
+      g.strokeStyle = is100 ? "rgba(255,214,107,0.28)" : "rgba(255,255,255,0.12)";
+      g.lineWidth = 1;
+      if (is100) g.setLineDash([4, 4]);
       g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
-      g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText(`${ft} ft`, padL - 5, y);
+      if (is100) g.setLineDash([]);
+      g.fillStyle = is100 ? "rgba(255,214,107,0.85)" : "rgba(255,255,255,0.62)";
+      g.fillText(`${ft} ft`, padL - 5, y);
     }
-    // Subtle 100 ft reference line so golf apex (~80-130 ft) is immediately readable!
-    if (100 < maxFtVis && Math.abs(100 - stepFt) >= 20) {
-      const y100 = sy(100);
-      g.strokeStyle = "rgba(255,214,107,0.26)"; g.setLineDash([4, 4]);
-      g.beginPath(); g.moveTo(padL, y100); g.lineTo(w - padR, y100); g.stroke();
-      g.setLineDash([]);
-      g.fillStyle = "rgba(255,214,107,0.82)"; g.fillText("100 ft", padL - 5, y100);
-    }
-    // Vertical distance ticks (exact 1:1 square grid)
+    // Vertical distance ticks (exact 1:1 scale)
     g.textAlign = "center"; g.textBaseline = "top";
     for (let d = 0; d <= maxYds; d += stepYd) {
       const x = sx(d);
@@ -539,8 +561,8 @@ function drawBagRange() {
       g.beginPath(); g.moveTo(x, padT); g.lineTo(x, groundYpx); g.stroke();
       g.fillStyle = "rgba(255,255,255,0.65)"; g.fillText(`${d}y`, x, groundYpx + 5);
     }
-    g.font = "800 9.5px -apple-system, sans-serif"; g.textAlign = "right"; g.textBaseline = "top";
-    g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText("TRUE 1:1 SCALE (1 FT = 1 FT)", w - padR - 4, padT + 2);
+    g.font = "800 9px -apple-system, sans-serif"; g.textAlign = "right"; g.textBaseline = "top";
+    g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText("TRUE 1:1 SCALE (1 FT = 1 FT)", w - padR - 4, 5);
 
     // Draw each club's true-scale aerodynamic trajectory curve + rollout
     const labelPlaced = [];
