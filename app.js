@@ -3585,9 +3585,16 @@ document.getElementById("t-tree").addEventListener("change", e => { showTrees = 
 document.getElementById("t-house").addEventListener("change", e => { showHouses = e.target.checked; });
 document.getElementById("t-lbl").addEventListener("change", e => { showLabels = e.target.checked; });
 
-// Register offline PWA Service Worker
+// Register offline PWA Service Worker (auto-refresh once when an update activates)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadCtrl && !swReloaded) { swReloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+    .then(reg => { reg.update().catch(() => {}); })
+    .catch(() => {});
 }
 
 // Boot

@@ -1,11 +1,14 @@
-const CACHE = "golf-3d-v5";
-const CORE = [
+const APP_CACHE = "golf-3d-app-v6";
+const DATA_CACHE = "golf-3d-data-v1";
+const APP_SHELL = [
   "./",
   "./index.html",
-  "./app.js",
+  "./app.js?v=6",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
+];
+const COURSE_DATA = [
   "./courses/palmer/manifest.json",
   "./courses/utgc/manifest.json",
   ...Array.from({ length: 27 }, (_, i) => `./courses/palmer/h${String(i + 1).padStart(2, "0")}.json`),
@@ -13,13 +16,22 @@ const CORE = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(APP_CACHE).then(c => c.addAll(APP_SHELL)).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== APP_CACHE && k !== DATA_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => {
+        // Warm offline course JSON cache in the background without blocking updates
+        caches.open(DATA_CACHE).then(c =>
+          Promise.all(COURSE_DATA.map(u => c.match(u).then(hit => hit ? null : c.add(u).catch(() => {}))))
+        );
+      })
   );
 });
 
@@ -29,11 +41,34 @@ self.addEventListener("fetch", e => {
     e.respondWith(fetch(e.request).catch(() => new Response("{}", { status: 503 })));
     return;
   }
+  if (url.origin !== location.origin) return;
+
+  const isAppShell = e.request.mode === "navigate"
+    || url.pathname.endsWith("/")
+    || url.pathname.endsWith(".html")
+    || url.pathname.endsWith(".js")
+    || url.pathname.endsWith(".webmanifest");
+
+  if (isAppShell) {
+    // Network-first so code updates appear immediately on refresh; offline falls back to cache
+    e.respondWith(
+      fetch(e.request, { cache: "no-store" }).then(resp => {
+        if (resp.ok) {
+          const clone = resp.clone();
+          caches.open(APP_CACHE).then(c => c.put(e.request, clone));
+        }
+        return resp;
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Course JSONs & icons: cache-first for instant offline hole switching
   e.respondWith(
     caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
-      if (resp.ok && url.origin === location.origin) {
+      if (resp.ok) {
         const clone = resp.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
+        caches.open(DATA_CACHE).then(c => c.put(e.request, clone));
       }
       return resp;
     }))
