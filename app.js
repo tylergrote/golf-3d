@@ -1475,12 +1475,13 @@ function rebuildPlanVectors() {
   const tc = PLAN.teeClub, lc = PLAN.layupClub, ac = PLAN.appClub;
 
   function makeOval(cx, cz, ml, mr, dy, stroke, fill, shot) {
-    const rx = 0.5*(ml+mr), sx = 0.5*(mr-ml), pts = [];
+    // Centered on the target dot using clean 8-of-10 spread radius ±0.5*(mL+mR) and ±dy
+    const rx = 0.5*(ml+mr), pts = [];
     for (let k = 0; k < 44; k++) {
       const th = (k / 44) * Math.PI * 2;
-      pts.push([cx + sx + Math.cos(th)*rx, cz + Math.sin(th)*dy]);
+      pts.push([cx + Math.cos(th)*rx, cz + Math.sin(th)*dy]);
     }
-    return { pts, stroke, fill, cx: cx + sx, cz, shot };
+    return { pts, stroke, fill, cx, cz, shot };
   }
 
   VEC.ovals = [];
