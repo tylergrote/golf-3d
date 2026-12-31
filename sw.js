@@ -1,9 +1,9 @@
-const APP_CACHE = "golf-3d-app-v11";
-const DATA_CACHE = "golf-3d-data-v2";
+const APP_CACHE = "golf-3d-app-v12";
+const DATA_CACHE = "golf-3d-data-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./app.js?v=11",
+  "./app.js?v=12",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
@@ -12,9 +12,11 @@ const COURSE_DATA = [
   "./courses/palmer/manifest.json",
   "./courses/utgc/manifest.json",
   "./courses/bailey/manifest.json",
+  "./courses/whispering/manifest.json",
   ...Array.from({ length: 27 }, (_, i) => `./courses/palmer/h${String(i + 1).padStart(2, "0")}.json`),
   ...Array.from({ length: 18 }, (_, i) => `./courses/utgc/h${String(i + 1).padStart(2, "0")}.json`),
   ...Array.from({ length: 18 }, (_, i) => `./courses/bailey/h${String(i + 1).padStart(2, "0")}.json`),
+  ...Array.from({ length: 18 }, (_, i) => `./courses/whispering/h${String(i + 1).padStart(2, "0")}.json`),
 ];
 
 self.addEventListener("install", e => {

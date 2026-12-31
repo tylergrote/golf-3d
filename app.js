@@ -1,4 +1,4 @@
-// Golf 3D Caddie — Unified Multi-Course App (Palmer 27 + UTGC 18 + Bailey Ranch 18)
+// Golf 3D Caddie — Unified Multi-Course App (Palmer 27 + UTGC 18 + Bailey 18 + Whispering Pines 18)
 
 // Unified Multi-Course Registry (Add any future course here!)
 const COURSES = {
@@ -48,6 +48,21 @@ const COURSES = {
       BR: { label: "Blue Tees", yds: "6,261y · Par 72", order: [1,2,3,4,5,6,7,8,9, 10,11,12,13,14,15,16,17,18] },
     },
     defaultRot: "BR",
+  },
+  whispering: {
+    id: "whispering", name: "Whispering Pines", short: "WP", loc: "Trinity, TX",
+    lat: 30.9480, lon: -95.2450, count: 18, defaultExag: 2.0, target: 84,
+    defaultTee: "t2",
+    tees: {
+      spirit: { label: "Spirit", col: "#1c1f24", deltaPct: +0.181 },
+      t1:     { label: "Tee I",  col: "#2678d8", deltaPct: +0.083 },
+      t2:     { label: "Tee II", col: "#f5f5f5", deltaPct: 0.0 },
+      t3:     { label: "Tee III",col: "#e3b330", deltaPct: -0.095 },
+    },
+    rotations: {
+      WP: { label: "Tee II", yds: "6,320y · Par 72", order: [1,2,3,4,5,6,7,8,9, 10,11,12,13,14,15,16,17,18] },
+    },
+    defaultRot: "WP",
   },
 };
 
@@ -2395,7 +2410,8 @@ function syncPlanUI() {
   // Floating 3D labels
   labelMap.tee.x = D.pts.tee[0]; labelMap.tee.z = D.pts.tee[1] + 5;
   labelMap.tee.show = true;
-  labelMap.tee.el.innerHTML = `${teeLbl} Tee · ${activeTeeYds}y <span class="s">${Math.round(D.pts.tee[2])} ft</span>`;
+  const teeTxtLbl = /tee/i.test(teeLbl) ? teeLbl : `${teeLbl} Tee`;
+  labelMap.tee.el.innerHTML = `${teeTxtLbl} · ${activeTeeYds}y <span class="s">${Math.round(D.pts.tee[2])} ft</span>`;
 
   if (PLAN.isPar3) {
     labelMap.s1.x = PLAN.pin[0] + 12; labelMap.s1.z = PLAN.pin[1];
