@@ -1085,6 +1085,52 @@ function updateToolPill() {
   pill.className = "tool-pill";
 }
 
+function ptInAnyPoly(x, z, polys) {
+  if (!polys) return false;
+  for (let i = 0; i < polys.length; i++) if (polys[i] && polys[i].length >= 3 && pointInPoly(x, z, polys[i])) return true;
+  return false;
+}
+function isHazardSpot(x, z, pad = 4.0) {
+  const bunks = D.poly.bunk, wats = D.poly.water;
+  if (ptInAnyPoly(x, z, bunks) || ptInAnyPoly(x, z, wats)) return true;
+  if (pad > 0) {
+    for (const [ox, oz] of [[pad,0],[-pad,0],[0,pad],[0,-pad]]) {
+      if (ptInAnyPoly(x + ox, z + oz, bunks) || ptInAnyPoly(x + ox, z + oz, wats)) return true;
+    }
+  }
+  return false;
+}
+function snapToSafeFairway(cl, targetDist, allowDistShift = true) {
+  const tot = clLen(cl);
+  const [cx, cz] = sampleCL(cl, targetDist);
+  const fws = D.poly.fairways;
+  const isCenteredFw = (x, z) => ptInAnyPoly(x, z, fws) && ptInAnyPoly(x - 5, z, fws) && ptInAnyPoly(x + 5, z, fws);
+  if (isCenteredFw(cx, cz) && !isHazardSpot(cx, cz, 10.0)) return [cx, cz];
+  const pA = sampleCL(cl, Math.max(0, targetDist - 6));
+  const pB = sampleCL(cl, Math.min(tot, targetDist + 6));
+  const dx = pB[0] - pA[0], dz = pB[1] - pA[1], dl = Math.hypot(dx, dz) || 1;
+  const nx = -dz / dl, nz = dx / dl;
+  const dShifts = allowDistShift ? [0, -10, 10, -20, 18] : [0];
+  let best = [cx, cz], bestScore = 1e9;
+  for (const ds of dShifts) {
+    const d2 = Math.max(40, Math.min(tot - 30, targetDist + ds));
+    const [bx, bz] = sampleCL(cl, d2);
+    for (let lat = -42; lat <= 42; lat += 3) {
+      const tx = bx + nx * lat, tz = bz + nz * lat;
+      const inFw = ptInAnyPoly(tx, tz, fws);
+      const midFw = inFw && isCenteredFw(tx, tz);
+      const haz0 = isHazardSpot(tx, tz, 0);
+      const haz5 = haz0 || isHazardSpot(tx, tz, 5.0);
+      const haz10 = haz5 || isHazardSpot(tx, tz, 10.5);
+      // Rank: centered fairway >=10.5y from hazards (0) < fairway >=10.5y (30) < centered fw >=5y (80) < fw >=5y (130) < fw clean (200) < rough (400) < hazard (1000)
+      const tier = (midFw && !haz10) ? 0 : (inFw && !haz10) ? 30 : (midFw && !haz5) ? 80 : (inFw && !haz5) ? 130 : (inFw && !haz0) ? 200 : (!haz5 ? 400 : (haz0 ? 1000 : 700));
+      const score = tier + Math.abs(lat) * 0.9 + Math.abs(ds) * 0.8;
+      if (score < bestScore) { bestScore = score; best = [tx, tz]; }
+    }
+  }
+  return best;
+}
+
 function recomputePlan() {
   if (!D) return;
   const par = D.meta.par;
@@ -1116,15 +1162,15 @@ function recomputePlan() {
     PLAN.elevAdj = pl.elevAdj;
   } else if (PLAN.isPar5) {
     const tDist = Math.max(130, Math.min(totalCL - 150, tc.yds));
-    const [lx, lz] = sampleCL(D.cl, tDist);
+    const [lx, lz] = snapToSafeFairway(D.cl, tDist, false);
     const lFt = sampleFt(lx, lz);
     PLAN.teeYds = Math.round(tDist);
     PLAN.land = [lx, lz, lFt];
     PLAN.landDiffFt = Math.round(lFt - teeFt);
 
-    // Layup target along centerline leaving ~125y (or PDF layup yardage)
+    // Layup target snapped cleanly into safe fairway (never into waste sand or water!)
     const targetLayupDist = Math.min(totalCL - 95, Math.max(tDist + 70, D.meta.layupYds || (totalCL - 125)));
-    const [ux, uz] = sampleCL(D.cl, targetLayupDist);
+    const [ux, uz] = snapToSafeFairway(D.cl, targetLayupDist, true);
     const uFt = sampleFt(ux, uz);
     PLAN.layup = [ux, uz, uFt];
     const plLay = calcPlaysLike([lx, lz], [ux, uz]);
@@ -1142,7 +1188,7 @@ function recomputePlan() {
   } else {
     // Par 4
     const tDist = Math.max(120, Math.min(totalCL - 25, tc.yds));
-    const [lx, lz] = sampleCL(D.cl, tDist);
+    const [lx, lz] = snapToSafeFairway(D.cl, tDist, false);
     const lFt = sampleFt(lx, lz);
     PLAN.teeYds = Math.round(tDist);
     PLAN.land = [lx, lz, lFt];

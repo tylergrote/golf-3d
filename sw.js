@@ -1,9 +1,9 @@
-const APP_CACHE = "golf-3d-app-v13";
+const APP_CACHE = "golf-3d-app-v14";
 const DATA_CACHE = "golf-3d-data-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./app.js?v=13",
+  "./app.js?v=14",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
