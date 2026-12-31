@@ -341,9 +341,14 @@ function drawBagRange() {
   if (!rangeOpen) return;
 
   const rcv = document.getElementById("rng-cv");
-  const wrap = rcv.parentElement;
+  const wrap = document.getElementById("rng-cv-wrap") || rcv.parentElement;
+  const strip = document.getElementById("rng-strip");
+  const isTraj = rangeTab === "traj";
+  wrap.classList.toggle("is-traj", isTraj);
+  if (strip) strip.classList.toggle("is-traj", isTraj);
+  const tblEl = document.getElementById("rng-traj-tbl");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = wrap.clientWidth || 355, h = wrap.clientHeight || 420;
+  const w = wrap.clientWidth || 355, h = wrap.clientHeight || (isTraj ? 212 : 420);
   if (rcv.width !== Math.floor(w * dpr) || rcv.height !== Math.floor(h * dpr)) {
     rcv.width = Math.floor(w * dpr); rcv.height = Math.floor(h * dpr);
   }
@@ -380,13 +385,15 @@ function drawBagRange() {
   }));
 
   if (rangeTab === "disp") {
-    // --- DOWNRANGE OVERHEAD DRIVING RANGE ---
-    const maxYds = rangeGrp === "wedge" ? 165 : (rangeGrp === "mid" ? 245 : 300);
-    const maxSide = rangeGrp === "wedge" ? 36 : 55;
+    if (tblEl) tblEl.innerHTML = "";
+    // --- DOWNRANGE OVERHEAD DRIVING RANGE (TRUE 1:1 X:Y YARDAGE SCALE!) ---
+    const maxYds = rangeGrp === "wedge" ? 160 : (rangeGrp === "mid" ? 240 : 295);
     const padL = 34, padR = 12, padT = 18, padB = 30;
     const pw = w - padL - padR, ph = h - padT - padB;
-    const sx = side => padL + pw * 0.5 + (side / maxSide) * (pw * 0.48);
-    const sy = dist => padT + ph - (dist / maxYds) * ph;
+    const pxPerYd = ph / maxYds; // exact 1:1 isotropic scale (1 yd X == 1 yd Y!)
+    const maxSide = (pw * 0.5) / pxPerYd;
+    const sx = side => padL + pw * 0.5 + side * pxPerYd;
+    const sy = dist => padT + ph - dist * pxPerYd;
 
     // Lush alternating mowed driving range turf stripes
     g.fillStyle = "#1c3c24"; g.fillRect(0, 0, w, h);
@@ -397,7 +404,7 @@ function drawBagRange() {
       g.fillRect(padL, y1, pw, y0 - y1);
     }
 
-    // Distance rings & subtle L/R dispersion gridlines
+    // Distance rings & 1:1 square gridlines
     const stepD = maxYds > 200 ? 50 : 25;
     g.font = "700 10px -apple-system, sans-serif";
     g.textAlign = "right"; g.textBaseline = "middle";
@@ -406,7 +413,6 @@ function drawBagRange() {
       g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 1;
       g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
       g.fillStyle = "rgba(255,255,255,0.68)"; g.fillText(`${d}y`, padL - 5, y);
-      // Little range target flag on centerline every 50y
       if (d % 50 === 0 && d < maxYds) {
         const cx = sx(0);
         g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.2;
@@ -415,13 +421,13 @@ function drawBagRange() {
         g.beginPath(); g.moveTo(cx, y - 9); g.lineTo(cx + 6, y - 6.5); g.lineTo(cx, y - 4); g.closePath(); g.fill();
       }
     }
-    // L/R corridor lines (every 10y or 20y)
-    const stepS = maxSide > 40 ? 20 : 10;
+    // L/R lines at exact 1:1 yard spacing (matching vertical squares!)
+    const stepS = stepD;
     g.textAlign = "center"; g.textBaseline = "top";
-    for (let s = -stepS * 2; s <= stepS * 2; s += stepS) {
+    for (let s = -Math.floor(maxSide / stepS) * stepS; s <= maxSide; s += stepS) {
       const x = sx(s);
-      if (x < padL || x > w - padR) continue;
-      g.strokeStyle = s === 0 ? "rgba(255,255,255,0.38)" : "rgba(255,255,255,0.10)";
+      if (x < padL + 4 || x > w - padR - 4) continue;
+      g.strokeStyle = s === 0 ? "rgba(255,255,255,0.38)" : "rgba(255,255,255,0.12)";
       g.setLineDash(s === 0 ? [5, 5] : []);
       g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + ph); g.stroke();
       g.setLineDash([]);
@@ -429,27 +435,30 @@ function drawBagRange() {
       g.fillText(s === 0 ? "AIM" : (s < 0 ? `${Math.abs(s)}L` : `${s}R`), x, padT + ph + 6);
     }
 
+    // 1:1 badge top-right
+    g.font = "800 9.5px -apple-system, sans-serif"; g.textAlign = "right"; g.textBaseline = "top";
+    g.fillStyle = "rgba(255,255,255,0.55)"; g.fillText("1:1 SCALE", w - padR - 4, padT + 2);
+
     // Teeing mat at bottom center
     g.fillStyle = "#3a6e42"; g.strokeStyle = "#8ef2b8"; g.lineWidth = 1.4;
-    g.fillRect(sx(0) - 16, sy(0) - 4, 32, 8); g.strokeRect(sx(0) - 16, sy(0) - 4, 32, 8);
+    g.fillRect(sx(0) - 14, sy(0) - 4, 28, 8); g.strokeRect(sx(0) - 14, sy(0) - 4, 28, 8);
 
-    // Draw each club's 8-of-10 dispersion oval + label
+    // Draw each club's true 1:1 8-of-10 dispersion oval + label
     for (const c of visibleClubs) {
       const col = CLUB_COLORS[c.id] || "#ffd66b";
       const cxSide = 0.5 * (c.mR - c.mL);
-      const rxPx = Math.max(4, (0.5 * (c.mL + c.mR) / maxSide) * (pw * 0.48));
-      const ryPx = Math.max(4, (c.dy / maxYds) * ph);
+      const rxPx = Math.max(3, 0.5 * (c.mL + c.mR) * pxPerYd);
+      const ryPx = Math.max(3, c.dy * pxPerYd);
       const ox = sx(cxSide), oy = sy(c.yds);
       g.save();
       g.beginPath(); g.ellipse(ox, oy, rxPx, ryPx, 0, 0, Math.PI * 2);
       g.fillStyle = col + "2c"; g.fill();
       g.strokeStyle = col; g.lineWidth = rangeSolo === c.id ? 2.4 : 1.5; g.stroke();
-      // Center dot + club label
-      g.beginPath(); g.arc(ox, oy, 2.5, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+      g.beginPath(); g.arc(ox, oy, 2.3, 0, Math.PI * 2); g.fillStyle = col; g.fill();
       g.font = "800 10px -apple-system, sans-serif";
       g.textAlign = "left"; g.textBaseline = "middle";
       g.fillStyle = "#fff";
-      const lx = Math.min(w - padR - 32, ox + rxPx + 4);
+      const lx = Math.min(w - padR - 30, ox + rxPx + 4);
       g.fillText(c.short, lx, oy);
       g.restore();
     }
@@ -464,13 +473,12 @@ function drawBagRange() {
         g.beginPath(); g.moveTo(px-3.5, py-3.5); g.lineTo(px+3.5, py+3.5); g.moveTo(px+3.5, py-3.5); g.lineTo(px-3.5, py+3.5); g.stroke();
       } else {
         const col = CLUB_COLORS[s.cid] || "#fff";
-        g.beginPath(); g.arc(px, py, rangeSolo ? 3.6 : 2.7, 0, Math.PI * 2);
+        g.beginPath(); g.arc(px, py, rangeSolo ? 3.5 : 2.5, 0, Math.PI * 2);
         g.fillStyle = col; g.fill();
         g.strokeStyle = "#0e151a"; g.lineWidth = 0.8; g.stroke();
       }
     }
 
-    // If soloing one club, show its crisp stat callout at top-left
     if (rangeSolo) {
       const c = bag.find(x => x.id === rangeSolo);
       if (c) {
@@ -481,73 +489,113 @@ function drawBagRange() {
       }
     }
   } else {
-    // --- SIDE-PROFILE FLIGHT TRAJECTORIES & APEX HEIGHTS ---
-    const maxYds = rangeGrp === "wedge" ? 160 : (rangeGrp === "mid" ? 240 : 290);
-    const maxFt = 130;
-    const padL = 36, padR = 14, padT = 18, padB = 30;
+    // --- SIDE-PROFILE FLIGHT TRAJECTORIES (TRUE 1:1 GEOMETRIC SCALE: 1 ft X == 1 ft Y!) ---
+    const soloClubObj = rangeSolo ? bag.find(x => x.id === rangeSolo) : null;
+    const maxYds = soloClubObj
+      ? Math.max(115, Math.ceil((soloClubObj.yds + 25) / 25) * 25)
+      : (rangeGrp === "wedge" ? 150 : (rangeGrp === "mid" ? 230 : 285));
+    const padL = 38, padR = 14, padT = 18, padB = 26;
     const pw = w - padL - padR, ph = h - padT - padB;
-    const sx = d => padL + (d / maxYds) * pw;
-    const sy = ft => padT + ph - (ft / maxFt) * ph;
+    // Exact 1:1 scale (1 yard horizontal = 3 feet horizontal = 3 feet vertical!)
+    const pxPerYd = pw / maxYds;
+    const pxPerFt = pxPerYd / 3.0;
+    const groundYpx = padT + ph;
+    const sx = dYd => padL + dYd * pxPerYd;
+    const sy = ft  => groundYpx - ft * pxPerFt;
 
     // Sky-to-turf gradient backdrop
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#12263c"); bg.addColorStop(0.75, "#234a6e"); bg.addColorStop(1, "#1e3e26");
+    bg.addColorStop(0, "#0f2238"); bg.addColorStop(0.80, "#224a6e"); bg.addColorStop(1, "#1e3e26");
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#265230"; g.fillRect(0, sy(0), w, h - sy(0));
+    g.fillStyle = "#265230"; g.fillRect(0, groundYpx, w, h - groundYpx);
+    g.strokeStyle = "rgba(142,242,184,0.45)"; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(padL, groundYpx); g.lineTo(w - padR, groundYpx); g.stroke();
 
-    // Horizontal height lines (30, 60, 90, 120 ft)
-    g.font = "700 10px -apple-system, sans-serif";
+    // True 1:1 horizontal height lines every 75 ft (25 yds) or 150 ft (50 yds) -> exact squares with X ticks!
+    const stepYd = maxYds > 190 ? 50 : 25;
+    const stepFt = stepYd * 3; // 150 ft (50y) or 75 ft (25y) -> 1:1 squares!
+    const maxFtVis = Math.floor(ph / pxPerFt);
+    g.font = "700 9.5px -apple-system, sans-serif";
     g.textAlign = "right"; g.textBaseline = "middle";
-    for (let ft = 30; ft <= 120; ft += 30) {
+    for (let ft = stepFt; ft <= maxFtVis; ft += stepFt) {
       const y = sy(ft);
       g.strokeStyle = "rgba(255,255,255,0.12)"; g.lineWidth = 1;
       g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
       g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText(`${ft} ft`, padL - 5, y);
     }
-    // Vertical distance ticks every 50y
-    const stepD = maxYds > 200 ? 50 : 25;
-    g.textAlign = "center"; g.textBaseline = "top";
-    for (let d = 0; d <= maxYds; d += stepD) {
-      const x = sx(d);
-      g.strokeStyle = "rgba(255,255,255,0.10)";
-      g.beginPath(); g.moveTo(x, padT); g.lineTo(x, sy(0)); g.stroke();
-      g.fillStyle = "rgba(255,255,255,0.65)"; g.fillText(`${d}y`, x, sy(0) + 6);
+    // Subtle 100 ft reference line so golf apex (~80-130 ft) is immediately readable!
+    if (100 < maxFtVis && Math.abs(100 - stepFt) >= 20) {
+      const y100 = sy(100);
+      g.strokeStyle = "rgba(255,214,107,0.26)"; g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(padL, y100); g.lineTo(w - padR, y100); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = "rgba(255,214,107,0.82)"; g.fillText("100 ft", padL - 5, y100);
     }
+    // Vertical distance ticks (exact 1:1 square grid)
+    g.textAlign = "center"; g.textBaseline = "top";
+    for (let d = 0; d <= maxYds; d += stepYd) {
+      const x = sx(d);
+      g.strokeStyle = "rgba(255,255,255,0.12)";
+      g.beginPath(); g.moveTo(x, padT); g.lineTo(x, groundYpx); g.stroke();
+      g.fillStyle = "rgba(255,255,255,0.65)"; g.fillText(`${d}y`, x, groundYpx + 5);
+    }
+    g.font = "800 9.5px -apple-system, sans-serif"; g.textAlign = "right"; g.textBaseline = "top";
+    g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText("TRUE 1:1 SCALE (1 FT = 1 FT)", w - padR - 4, padT + 2);
 
-    // Draw each club's smooth aerodynamic carry arc + rollout segment + apex height
+    // Draw each club's true-scale aerodynamic trajectory curve + rollout
+    const labelPlaced = [];
+    const trajRows = [];
     for (const c of visibleClubs) {
       const col = CLUB_COLORS[c.id] || "#ffd66b";
       const clubShots = savedRapShots.filter(s => s.cid === c.id && !s.tossed);
       const medCarry = clubShots.length ? Math.round(quantile(clubShots.map(s=>s.carry).sort((a,b)=>a-b), 0.5)) : Math.round(c.yds * (c.yds > 200 ? 0.94 : 0.97));
       const apexVals = clubShots.map(s => s.apex).filter(v => v && v > 15);
       const peakFt = apexVals.length ? Math.round(quantile(apexVals.sort((a,b)=>a-b), 0.5)) : Math.round(c.apex * 3.15);
+      trajRows.push({ c, col, medCarry, peakFt, n: clubShots.length });
 
       g.beginPath();
       for (let i = 0; i <= 40; i++) {
         const t = i / 40;
         const d = medCarry * t;
-        // Realistic golf trajectory: steeper descent after apex (~62% of carry)
         const hFt = peakFt * Math.sin(Math.pow(t, 0.78) * Math.PI);
         const px = sx(d), py = sy(hFt);
         if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
       }
-      g.strokeStyle = col; g.lineWidth = rangeSolo === c.id ? 2.8 : 1.7; g.stroke();
+      g.strokeStyle = col; g.lineWidth = rangeSolo === c.id ? 2.6 : 1.55; g.stroke();
 
-      // Rollout line from carry -> total
       if (c.yds > medCarry) {
-        g.strokeStyle = col; g.setLineDash([3, 3]); g.lineWidth = 1.6;
-        g.beginPath(); g.moveTo(sx(medCarry), sy(0)); g.lineTo(sx(c.yds), sy(0)); g.stroke();
+        g.strokeStyle = col; g.setLineDash([3, 3]); g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(sx(medCarry), groundYpx); g.lineTo(sx(c.yds), groundYpx); g.stroke();
         g.setLineDash([]);
       }
-      // Landing dot & club label at apex
-      const ax = sx(medCarry * 0.58), ay = sy(peakFt);
-      g.beginPath(); g.arc(sx(c.yds), sy(0), 2.8, 0, Math.PI * 2); g.fillStyle = col; g.fill();
-      g.font = "800 9.5px -apple-system, sans-serif"; g.fillStyle = col;
-      g.textAlign = "center"; g.textBaseline = "bottom";
-      g.fillText(`${c.short}`, ax, ay - 3);
+      g.beginPath(); g.arc(sx(c.yds), groundYpx, 2.5, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+
+      // Label only soloed club, or key spread clubs when > 7 shown so labels stay crisp with thin leader ticks!
+      const showLbl = rangeSolo || visibleClubs.length <= 6 || ["DR","3H","6I","8I","PW","58"].includes(c.id);
+      if (showLbl) {
+        const ax = sx(medCarry * 0.58), ay = sy(peakFt);
+        let lx = ax, ly = ay - 8;
+        for (let it = 0; it < 5; it++) {
+          if (labelPlaced.some(p => Math.abs(p[0] - lx) < 24 && Math.abs(p[1] - ly) < 12)) ly -= 12;
+          else break;
+        }
+        labelPlaced.push([lx, ly]);
+        if (ay - ly > 10) {
+          g.strokeStyle = col; g.globalAlpha = 0.45; g.lineWidth = 0.9;
+          g.beginPath(); g.moveTo(ax, ay - 2); g.lineTo(lx, ly + 2); g.stroke();
+          g.globalAlpha = 1.0;
+        }
+        g.font = "800 9.5px -apple-system, sans-serif"; g.fillStyle = col;
+        g.textAlign = "center"; g.textBaseline = "bottom";
+        g.fillText(rangeSolo === c.id ? `${c.short} · ${peakFt} ft apex` : c.short, lx, ly);
+      }
+    }
+    if (tblEl) {
+      tblEl.innerHTML = `<table class="traj-tbl"><thead><tr><th>Club</th><th>Carry</th><th>Total</th><th>Apex</th></tr></thead><tbody>` +
+        trajRows.map(r => `<tr><td><span class="rc-dot" style="background:${r.col};margin-right:5px;vertical-align:middle;"></span><strong>${r.c.short}</strong></td><td>${r.medCarry}y</td><td>${r.c.yds}y</td><td style="color:#ffd66b;">${r.peakFt} ft</td></tr>`).join("") +
+        `</tbody></table>`;
     }
 
-    // Plot tossed low-trajectory tops/shanks as faint red low arcs if checked
     if (rangeShowBad) {
       for (const s of shotsVis) {
         if (!s.tossed) continue;
@@ -558,7 +606,7 @@ function drawBagRange() {
           const px = sx(s.carry * t), py = sy(pk * Math.sin(t * Math.PI));
           if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
         }
-        g.strokeStyle = "rgba(255,75,66,0.45)"; g.setLineDash([3, 4]); g.lineWidth = 1.2; g.stroke();
+        g.strokeStyle = "rgba(255,75,66,0.48)"; g.setLineDash([3, 4]); g.lineWidth = 1.2; g.stroke();
         g.setLineDash([]);
       }
     }
@@ -1353,7 +1401,7 @@ function extractContoursVec(grid, gw, gh, x0, x1, z0, z1, levels) {
 }
 
 function buildVectorOverlays() {
-  VEC.dropMaj = []; VEC.dropMin = []; VEC.rise = []; VEC.microMaj = []; VEC.microMin = []; VEC.greenRim = [];
+  VEC.dropMaj = []; VEC.dropMin = []; VEC.rise = []; VEC.microMaj = []; VEC.microMin = []; VEC.greenRim = []; VEC.fwArrows = [];
   const gLvls = []; for (let r = -12; r <= 6; r++) if (r !== 0) gLvls.push(GMFT + r);
   for (const { lvl, segs } of extractContoursVec(gElevFt, GN, GN, GCX0-GR, GCX0+GR, GCZ0-GR, GCZ0+GR, gLvls)) {
     const rel = Math.round(lvl - GMFT);
@@ -1373,6 +1421,27 @@ function buildVectorOverlays() {
     for (let s = 0; s < 4; s++) {
       const t = s / 4, it = 1 - t;
       VEC.greenRim.push([it*it*ax + 2*it*t*pCur[0] + t*t*bx, it*it*az + 2*it*t*pCur[1] + t*t*bz]);
+    }
+  }
+  // Faint 1m LiDAR fairway slope chevrons (downhill kick/run direction on slopes >= 1.5%)
+  const fws = D.poly.fairways || [];
+  if (fws.length) {
+    const [gcx, gcz] = D.pts.gc;
+    const step = 14;
+    for (let z = ZMIN + 14; z <= ZMAX - 14; z += step) {
+      for (let x = XMIN + 12; x <= XMAX - 12; x += step) {
+        if (Math.hypot(x - gcx, z - gcz) < 20) continue;
+        let inFw = false;
+        for (const fp of fws) { if (fp && fp.length >= 3 && pointInPoly(x, z, fp)) { inFw = true; break; } }
+        if (!inFw) continue;
+        const gx = (sampleFt(x + 3.0, z) - sampleFt(x - 3.0, z)) / 18.0; // ft/ft
+        const gz = (sampleFt(x, z + 3.0) - sampleFt(x, z - 3.0)) / 18.0;
+        const mag = Math.hypot(gx, gz);
+        const pct = mag * 100.0;
+        if (pct < 1.5) continue;
+        // Downhill unit vector (-gx, -gz)
+        VEC.fwArrows.push([x, z, -gx / mag, -gz / mag, pct]);
+      }
     }
   }
   rebuildPlanVectors();
@@ -1850,6 +1919,30 @@ function drawGroundVectors(tsSec) {
   const [gcx, gcz] = D.pts.gc;
   const gDist = Math.hypot(cEye[0]-gcx, cEye[1]-groundY(gcx,gcz), cEye[2]-gcz);
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+  // Faint 1m LiDAR fairway slope arrows (downhill roll/kick direction)
+  if (showCont && activeMode !== "green" && VEC.fwArrows && VEC.fwArrows.length) {
+    for (let i = 0; i < VEC.fwArrows.length; i++) {
+      const [ax, az, dx, dz, pct] = VEC.fwArrows[i];
+      const y0 = groundY(ax, az, 0.22);
+      if (isOccluded(ax, y0, az)) continue;
+      const pA = proj(ax - dx * 2.8, groundY(ax - dx * 2.8, az - dz * 2.8, 0.22), az - dz * 2.8);
+      const pB = proj(ax + dx * 2.8, groundY(ax + dx * 2.8, az + dz * 2.8, 0.22), az + dz * 2.8);
+      if (!pA || !pB) continue;
+      const vx = pB[0] - pA[0], vy = pB[1] - pA[1], sl = Math.hypot(vx, vy);
+      if (sl < 3.0 || sl > 44) continue;
+      const ang = Math.atan2(vy, vx);
+      const alpha = pct >= 5.5 ? 0.44 : (pct >= 3.5 ? 0.34 : 0.24);
+      const col = pct >= 5.5 ? `rgba(255,220,145,${alpha})` : `rgba(242,255,244,${alpha})`;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(0.95, Math.min(1.5, sl * 0.11));
+      ctx.beginPath(); ctx.moveTo(pA[0], pA[1]); ctx.lineTo(pB[0], pB[1]); ctx.stroke();
+      const hw = Math.max(2.2, Math.min(4.2, sl * 0.34));
+      ctx.save(); ctx.translate(pB[0], pB[1]); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(-hw, -hw * 0.65); ctx.lineTo(0, 0); ctx.lineTo(-hw, hw * 0.65); ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   if (showGreen) {
     const isClose = gDist < 175;
@@ -2841,12 +2934,30 @@ function renderRoundHistory() {
   }));
 }
 
-// Dynamic Course + Hole Picker Grid (works for both 27-hole Palmer & 18-hole UTGC!)
+// Clean 2-Step Course -> Holes Picker (Step 1: Select Course -> Step 2: Pops down with Holes)
+let holeSheetStep = "holes"; // "courses" | "holes"
+function setHoleSheetStep(step) {
+  holeSheetStep = step;
+  const sc = document.getElementById("hp-step-courses");
+  const sh = document.getElementById("hp-step-holes");
+  const bk = document.getElementById("btn-crs-back");
+  if (!sc || !sh) return;
+  sc.style.display = step === "courses" ? "block" : "none";
+  sh.style.display = step === "holes" ? "block" : "none";
+  if (bk) bk.style.display = step === "holes" ? "inline-block" : "none";
+  document.getElementById("holes-ttl").textContent = step === "courses" ? "Select Course" : curCourse().name;
+  document.querySelectorAll("#crs-seg button").forEach(b => b.classList.toggle("active", b.dataset.course === activeCourseId));
+}
+
 function renderHoleGrid() {
   const wrap = document.getElementById("hgrid-wrap"); wrap.innerHTML = "";
   const cc = curCourse();
-  document.getElementById("holes-ttl").textContent = `${cc.name} · ${cc.count} Holes`;
-  document.getElementById("rot-yds").textContent = ROTATIONS[activeRot].yds;
+  const td = TEE_DEFS[activeTeeSet] || TEE_DEFS[cc.defaultTee];
+  const scaleYds = y => Math.round(y * (1 + (td?.deltaPct || 0)));
+  if (holeSheetStep === "holes") document.getElementById("holes-ttl").textContent = cc.name;
+  const totYds = rotOrder().reduce((s, id) => s + scaleYds(MANIFEST[id - 1]?.yds || 0), 0);
+  const totPar = rotOrder().reduce((s, id) => s + (MANIFEST[id - 1]?.par || 4), 0);
+  document.getElementById("rot-yds").textContent = `${totYds.toLocaleString()}y · Par ${totPar}`;
   document.querySelectorAll("#crs-seg button").forEach(b => b.classList.toggle("active", b.dataset.course === activeCourseId));
 
   const rotSeg = document.getElementById("rot-seg");
@@ -2859,8 +2970,8 @@ function renderHoleGrid() {
   // Dynamic tee buttons per course
   const teeSeg = document.getElementById("tee-seg");
   teeSeg.innerHTML = Object.keys(TEE_DEFS).map(k => {
-    const td = TEE_DEFS[k];
-    return `<button class="${k === activeTeeSet ? "active" : ""}" data-tee="${k}"><span class="tdot" style="background:${td.col};"></span>${td.label}</button>`;
+    const t = TEE_DEFS[k];
+    return `<button class="${k === activeTeeSet ? "active" : ""}" data-tee="${k}"><span class="tdot" style="background:${t.col};"></span>${t.label}</button>`;
   }).join("");
   teeSeg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     activeTeeSet = b.dataset.tee;
@@ -2872,24 +2983,25 @@ function renderHoleGrid() {
 
   if (activeCourseId === "palmer") {
     const nines = [
-      { name: "King Nine", sub: "Par 36 · 3,306y", ids: [1,2,3,4,5,6,7,8,9] },
-      { name: "General Nine", sub: "Par 36 · 3,359y", ids: [10,11,12,13,14,15,16,17,18] },
-      { name: "Deacon Nine", sub: "Par 36 · 3,253y", ids: [19,20,21,22,23,24,25,26,27] },
+      { name: "King", ids: [1,2,3,4,5,6,7,8,9] },
+      { name: "General", ids: [10,11,12,13,14,15,16,17,18] },
+      { name: "Deacon", ids: [19,20,21,22,23,24,25,26,27] },
     ];
     const rotFirst = activeRot === "KG" ? [0, 1, 2] : (activeRot === "GD" ? [1, 2, 0] : [2, 0, 1]);
     for (const ni of rotFirst) {
       const nine = nines[ni];
+      const nYds = nine.ids.reduce((s, id) => s + scaleYds(MANIFEST[id - 1]?.yds || 0), 0);
       const hdr = document.createElement("div"); hdr.className = "nine-hdr";
-      hdr.innerHTML = `<span>${nine.name}</span><span style="opacity:.72;font-weight:600;">${nine.sub}</span>`;
+      hdr.innerHTML = `<span>${nine.name} Nine</span><span style="opacity:.65;font-weight:600;">${nYds.toLocaleString()}y</span>`;
       wrap.appendChild(hdr);
       const g = document.createElement("div"); g.className = "hgrid";
       for (const id of nine.ids) {
         const mh = MANIFEST[id - 1]; if (!mh) continue;
-        const e = roundData[mh.n], pos = holePosInRot(mh.n);
+        const e = roundData[mh.n];
         const b = document.createElement("button");
         b.className = `hcard ${mh.tag}` + (mh.n === activeHoleNum ? " active" : "");
-        const scStr = e?.score ? `<span style="color:${e.score<=mh.par?"#6ee7a0":"#ffd66b"};">${e.score}</span>` : `<span style="opacity:.6;">P${mh.par}</span>`;
-        b.innerHTML = `<div class="hc-top"><span>${mh.nine[0]}${mh.nineH}${pos ? ` · #${pos}` : ""}</span>${scStr}</div><div class="hc-sub">${mh.yds}y · ${mh.teeClub}</div>`;
+        const scStr = e?.score ? `<span style="color:${e.score<=mh.par?"#6ee7a0":"#ffd66b"};">${e.score}</span>` : `<span style="opacity:.52;">P${mh.par}</span>`;
+        b.innerHTML = `<div class="hc-top"><span><span class="hc-dot"></span>${mh.nine[0]}${mh.nineH}</span>${scStr}</div><div class="hc-sub">${scaleYds(mh.yds)}y</div>`;
         b.addEventListener("click", () => { closeAllSheets(); loadHole(mh.n); });
         g.appendChild(b);
       }
@@ -2901,8 +3013,8 @@ function renderHoleGrid() {
       const e = roundData[mh.n];
       const b = document.createElement("button");
       b.className = `hcard ${mh.tag}` + (mh.n === activeHoleNum ? " active" : "");
-      const scStr = e?.score ? `<span style="color:${e.score<=mh.par?"#6ee7a0":"#ffd66b"};">${e.score}</span>` : `<span style="opacity:.6;">P${mh.par}</span>`;
-      b.innerHTML = `<div class="hc-top"><span>#${mh.n}</span>${scStr}</div><div class="hc-sub">${mh.yds}y · ${mh.teeClub}</div>`;
+      const scStr = e?.score ? `<span style="color:${e.score<=mh.par?"#6ee7a0":"#ffd66b"};">${e.score}</span>` : `<span style="opacity:.52;">P${mh.par}</span>`;
+      b.innerHTML = `<div class="hc-top"><span><span class="hc-dot"></span>#${mh.n}</span>${scStr}</div><div class="hc-sub">${scaleYds(mh.yds)}y</div>`;
       b.addEventListener("click", () => { closeAllSheets(); loadHole(mh.n); });
       g.appendChild(b);
     }
@@ -3190,6 +3302,7 @@ document.getElementById("go-play").addEventListener("click", () => {
 });
 document.getElementById("go-explore").addEventListener("click", () => {
   setHomeOpen(false);
+  setHoleSheetStep("courses");
   toggleSheet("holes-sheet");
 });
 document.getElementById("go-clubdata").addEventListener("click", () => {
@@ -3198,10 +3311,17 @@ document.getElementById("go-clubdata").addEventListener("click", () => {
 });
 document.getElementById("btn-prev").addEventListener("click", () => stepHole(-1));
 document.getElementById("btn-next").addEventListener("click", () => stepHole(1));
-document.getElementById("btn-hpick").addEventListener("click", () => toggleSheet("holes-sheet"));
+document.getElementById("btn-hpick").addEventListener("click", () => {
+  setHoleSheetStep("courses");
+  toggleSheet("holes-sheet");
+});
+document.getElementById("btn-crs-back").addEventListener("click", () => setHoleSheetStep("courses"));
 document.getElementById("close-holes").addEventListener("click", () => closeAllSheets());
-document.querySelectorAll("#crs-seg button").forEach(b => b.addEventListener("click", () => {
-  switchCourse(b.dataset.course, true);
+document.querySelectorAll("#crs-seg button").forEach(b => b.addEventListener("click", async () => {
+  const cid = b.dataset.course;
+  if (cid !== activeCourseId) await switchCourse(cid, true);
+  setHoleSheetStep("holes");
+  renderHoleGrid();
 }));
 document.querySelectorAll("#rot-seg button").forEach(b => b.addEventListener("click", () => {
   activeRot = b.dataset.rot;

@@ -233,11 +233,17 @@
   .rfbtn { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px; cursor: pointer; }
   .rfbtn.active { background: #2678b8; border-color: #9ed7ff; }
   .rng-cv-wrap { flex: 1; min-height: 260px; position: relative; border-radius: 13px; overflow: hidden; border: 1px solid rgba(255,255,255,0.14); background: #14281c; }
+  .rng-cv-wrap.is-traj { flex: 0 0 212px; min-height: 212px; }
   #rng-cv { width: 100%; height: 100%; display: block; }
   .rng-strip {
     margin-top: 7px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);
     border-radius: 10px; padding: 7px 9px; font-size: 11px; max-height: 168px; overflow-y: auto;
   }
+  .rng-strip.is-traj { flex: 1; max-height: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .traj-tbl { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 7px; font-variant-numeric: tabular-nums; }
+  .traj-tbl th { text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: .04em; color: rgba(255,255,255,0.55); padding: 3px 4px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .traj-tbl td { padding: 4px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); }
+  .traj-tbl th:not(:first-child), .traj-tbl td:not(:first-child) { text-align: right; }
   .rng-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .rc-chip {
     border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06);
@@ -378,27 +384,37 @@
   .home-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
   .hpill { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; border-radius: 11px; padding: 8px 10px; text-align: left; cursor: pointer; }
   .hpill.active { background: rgba(38,120,184,0.38); border-color: #7cc8ff; }
-  /* Multi-Course Selector + Hole Picker Grid */
-  .crs-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 8px; }
-  .crs-btn { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #fff; border-radius: 10px; padding: 7px 6px; text-align: left; cursor: pointer; }
-  .crs-btn.active { background: rgba(38,120,184,0.38); border-color: #7cc8ff; }
-  .crs-btn .cb-n { font-size: 12px; font-weight: 800; display: block; }
-  .crs-btn .cb-s { font-size: 10px; color: rgba(255,255,255,0.72); display: block; margin-top: 1px; }
+  /* 2-Step Course -> Holes Picker */
+  .crs-list { display: flex; flex-direction: column; gap: 8px; }
+  .crs-card {
+    width: 100%; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05);
+    color: #fff; border-radius: 12px; padding: 12px 13px; text-align: left; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .crs-card.active { background: rgba(38,120,184,0.28); border-color: #7cc8ff; }
+  .crs-card .cb-n { font-size: 14px; font-weight: 800; display: block; }
+  .crs-card .cb-s { font-size: 11px; color: rgba(255,255,255,0.72); display: block; margin-top: 2px; }
+  .crs-back {
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  }
   /* 27-Hole Picker Grid & Rotation Switcher */
-  .rot-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: rgba(255,255,255,0.08); padding: 3px; border-radius: 9px; margin-bottom: 8px; }
-  .rot-seg button { border: none; background: transparent; color: rgba(255,255,255,0.8); font-size: 11px; font-weight: 800; padding: 6px 4px; border-radius: 7px; cursor: pointer; }
+  .rot-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: rgba(255,255,255,0.07); padding: 3px; border-radius: 9px; margin-bottom: 7px; }
+  .rot-seg button { border: none; background: transparent; color: rgba(255,255,255,0.78); font-size: 11px; font-weight: 700; padding: 5px 4px; border-radius: 7px; cursor: pointer; }
   .rot-seg button.active { background: #c55a00; color: #fff; }
-  .nine-hdr { font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #ffd66b; margin: 8px 0 4px; display: flex; justify-content: space-between; }
-  .hgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .nine-hdr { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,214,107,0.88); margin: 8px 0 4px; display: flex; justify-content: space-between; }
+  .hgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .hcard {
-    border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05);
-    color: #fff; border-radius: 10px; padding: 7px 6px; text-align: left; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.04);
+    color: #fff; border-radius: 9px; padding: 6px 8px; text-align: left; cursor: pointer;
   }
   .hcard.active { border-color: #ff944d; background: rgba(197,90,0,0.34); }
-  .hcard.scoring { border-left: 3px solid #36d977; }
-  .hcard.danger  { border-left: 3px solid #ff4b3e; }
   .hcard .hc-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
-  .hcard .hc-sub { font-size: 10.5px; color: rgba(255,255,255,0.72); margin-top: 2px; }
+  .hcard .hc-sub { font-size: 10.5px; color: rgba(255,255,255,0.64); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .hcard .hc-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+  .hcard.scoring .hc-dot { background: #36d977; }
+  .hcard.danger  .hc-dot { background: #ff4b3e; }
+  .hcard.neutral .hc-dot { background: rgba(255,255,255,0.32); }
 
   /* Club & Bag Picker */
   .club-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; }
@@ -649,44 +665,54 @@
         <input type="checkbox" id="rng-show-bad" checked style="accent-color:#ff5c52;" /> Tossed (×)
       </label>
     </div>
-    <div class="rng-cv-wrap"><canvas id="rng-cv"></canvas></div>
-    <div class="rng-strip">
+    <div class="rng-cv-wrap" id="rng-cv-wrap"><canvas id="rng-cv"></canvas></div>
+    <div class="rng-strip" id="rng-strip">
       <div id="rng-recs" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.10);font-size:10.5px;line-height:1.38;color:rgba(246,244,238,0.92);"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#aaa;">
-        <span>Tap club to solo / compare</span>
+        <span>Tap club to solo / zoom</span>
         <span id="rng-stat-txt" style="color:#6ee7a0;font-weight:700;"></span>
       </div>
       <div class="rng-chips" id="rng-chips"></div>
+      <div id="rng-traj-tbl"></div>
     </div>
   </section>
 
-  <!-- 27-Hole Grid & Rotation Sheet -->
+  <!-- Clean 2-Step Course -> Holes Sheet -->
   <aside class="sheet sheet-dark holes-sheet hidden" id="holes-sheet">
     <div class="sh-hdr">
-      <span class="sh-ttl" id="holes-ttl">Select Course &amp; Hole</span>
+      <div style="display:flex;align-items:center;gap:7px;">
+        <button class="crs-back" id="btn-crs-back" style="display:none;">‹ Courses</button>
+        <span class="sh-ttl" id="holes-ttl">Select Course</span>
+      </div>
       <button class="xbtn" id="close-holes">×</button>
     </div>
-    <div class="crs-seg" id="crs-seg">
-      <button class="crs-btn active" data-course="palmer"><span class="cb-n">Palmer Course</span><span class="cb-s">The Woodlands · 27 Holes</span></button>
-      <button class="crs-btn" data-course="utgc"><span class="cb-n">UT Golf Club</span><span class="cb-s">Austin · 18 Holes</span></button>
+
+    <div id="hp-step-courses">
+      <div class="crs-list" id="crs-seg">
+        <button class="crs-card active" data-course="palmer">
+          <div><span class="cb-n">Palmer Course</span><span class="cb-s">The Woodlands · 27 Holes · Par 72</span></div>
+          <span style="font-size:16px;opacity:.65;">›</span>
+        </button>
+        <button class="crs-card" data-course="utgc">
+          <div><span class="cb-n">UT Golf Club</span><span class="cb-s">Austin · 18 Holes · Par 71</span></div>
+          <span style="font-size:16px;opacity:.65;">›</span>
+        </button>
+      </div>
     </div>
-    <div class="rot-seg" id="rot-seg">
-      <button class="active" data-rot="KG">King → Gen</button>
-      <button data-rot="GD">Gen → Dea</button>
-      <button data-rot="DK">Dea → King</button>
+
+    <div id="hp-step-holes" style="display:none;">
+      <div class="rot-seg" id="rot-seg">
+        <button class="active" data-rot="KG">King → Gen</button>
+        <button data-rot="GD">Gen → Dea</button>
+        <button data-rot="DK">Dea → King</button>
+      </div>
+      <div class="tee-seg" id="tee-seg"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:rgba(255,255,255,0.62);margin-bottom:5px;">
+        <span><span style="color:#36d977;">●</span> Scoring &nbsp;<span style="color:#ff4b3e;">●</span> Danger</span>
+        <span id="rot-yds" style="color:#ffd66b;font-weight:700;">6,665y · Par 72</span>
+      </div>
+      <div id="hgrid-wrap"></div>
     </div>
-    <div class="tee-seg" id="tee-seg">
-      <button data-tee="back"><span class="tdot" style="background:#1c1f24;"></span>Black</button>
-      <button class="active" data-tee="blue"><span class="tdot" style="background:#2678d8;"></span>Blue</button>
-      <button data-tee="white"><span class="tdot" style="background:#f5f5f5;"></span>White</button>
-      <button data-tee="fwd"><span class="tdot" style="background:#e3b330;"></span>Gold</button>
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,0.74);margin-bottom:4px;">
-      <span><span style="color:#36d977;">●</span> Scoring</span>
-      <span><span style="color:#ff4b3e;">●</span> Danger</span>
-      <span id="rot-yds" style="color:#ffd66b;font-weight:700;">6,665y · Par 72</span>
-    </div>
-    <div id="hgrid-wrap"></div>
   </aside>
 
   <!-- Tee Club & Customizable Bag Sheet -->
